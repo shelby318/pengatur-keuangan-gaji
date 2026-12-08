@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Atur pendapatan bulanan ke pos biaya hidup, cicilan, tabungan, dana darurat, hiburan, dan sosial.">
+<title>Pengatur Keuangan Gaji</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  *{box-sizing:border-box}
+  :root{--biru:#1d4ed8;--biru-muda:#eff6ff;--teks:#0f172a;--redup:#475569;--garis:#dbe4f0;--kuning:#fff7d6;--merah:#b91c1c;--merah-muda:#fef2f2;--hijau:#047857;--hijau-muda:#ecfdf5}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f3f6fb;color:var(--teks)}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 14px 36px}
+  header{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;border-radius:22px;padding:22px 20px;box-shadow:0 12px 30px rgba(37,99,235,.18)}
+  header h1{font-size:28px;line-height:1.15;margin:0 0 8px}
+  header p{margin:0;color:#dbeafe;font-size:14px;line-height:1.55}
+  .badge{display:inline-block;margin-top:14px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700}
+  .card{background:#fff;border:1px solid var(--garis);border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 4px 18px rgba(15,23,42,.05)}
+  .card h2{font-size:17px;margin:0 0 6px}
+  .card p{font-size:13px;line-height:1.55;color:var(--redup);margin:0 0 8px}
+  label{display:block;font-size:13px;font-weight:700;color:#334155;margin:14px 0 6px}
+  input{width:100%;padding:13px 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:16px;background:#fff;color:var(--teks)}
+  input:focus{outline:3px solid #bfdbfe;border-color:var(--biru)}
+  .pos{border:1px solid var(--garis);border-radius:16px;padding:14px;margin-top:12px;background:#fbfdff}
+  .pos-atas{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  .pos h3{font-size:15px;margin:0}
+  .pos .ket{font-size:12px;color:var(--redup);line-height:1.45;margin:3px 0 0}
+  .pos .nominal{font-size:17px;font-weight:800;white-space:nowrap;text-align:right}
+  .pos-bawah{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:end;margin-top:10px}
+  .pos-bawah label{margin:0 0 6px}
+  .persen-wrap{position:relative}
+  .persen-wrap input{padding-right:34px}
+  .persen-wrap span{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-weight:800;color:var(--redup)}
+  .bar{height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:12px}
+  .bar i{display:block;height:100%;width:0;border-radius:999px;background:var(--biru);transition:width .25s ease}
+  .bar-hidup i{background:#2563eb}.bar-cicilan i{background:#dc2626}.bar-tabungan i{background:#059669}
+  .bar-darurat i{background:#d97706}.bar-hiburan i{background:#9333ea}.bar-sosial i{background:#db2777}
+  .ringkasan{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px}
+  @media(min-width:620px){.ringkasan{grid-template-columns:repeat(3,1fr)}}
+  .kotak{background:var(--biru-muda);border-radius:14px;padding:13px}
+  .kotak span{display:block;font-size:12px;color:var(--redup);margin-bottom:4px}
+  .kotak strong{font-size:17px}
+  .status{border-radius:14px;padding:13px 14px;margin-top:14px;font-size:13px;line-height:1.55;font-weight:700}
+  .status.ok{background:var(--hijau-muda);color:#065f46;border:1px solid #a7f3d0}
+  .status.salah{background:var(--merah-muda);color:var(--merah);border:1px solid #fecaca}
+  .peringatan{display:none;background:var(--kuning);border:1px solid #fde68a;border-radius:14px;padding:13px 14px;margin-top:12px;font-size:13px;line-height:1.55;color:#713f12;font-weight:700}
+  .peringatan.tampil{display:block}
+  .aksi{display:grid;grid-template-columns:1fr;gap:10px;margin-top:16px}
+  @media(min-width:620px){.aksi{grid-template-columns:repeat(2,1fr)}}
+  button,a.tombol{border:0;border-radius:12px;padding:13px 14px;font-size:15px;font-weight:800;cursor:pointer;text-align:center;text-decoration:none}
+  button:disabled,a.tombol.nonaktif{opacity:.45;cursor:not-allowed;pointer-events:none}
+  .utama{background:var(--biru);color:#fff}.wa{background:#22c55e;color:#fff}.telegram{background:#229ed9;color:#fff}
+  .netral{background:#fff;color:#334155;border:1px solid #cbd5e1}
+  .catatan{background:var(--kuning);border:1px solid #fde68a;border-radius:16px;padding:15px;margin-top:16px;font-size:13px;line-height:1.6;color:#713f12}
+  .mesin{font-size:12px;color:var(--redup);text-align:center;margin-top:14px}
+  #pesan{min-height:20px;text-align:center;font-size:13px;font-weight:700;color:var(--biru);margin-top:10px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Pengatur Keuangan Gaji</h1>
+    <p>Bagi pendapatan bulanan ke pos biaya hidup, cicilan, tabungan, dana darurat, hiburan, dan sosial. Persen tiap pos bisa diubah, totalnya harus <strong>100%</strong>.</p>
+    <span class="badge" id="contoh-badge">Data contoh fiktif — ganti dengan angka Anda</span>
+  </header>
+
+  <section class="card">
+    <h2>Pendapatan Bulanan</h2>
+    <p>Masukkan pendapatan bersih yang benar-benar diterima setiap bulan.</p>
+    <label for="pendapatan">Pendapatan bersih per bulan (Rp)</label>
+    <input id="pendapatan" type="number" min="0" step="any" inputmode="decimal" value="5000000">
+  </section>
+
+  <section class="card">
+    <h2>Pembagian Pos</h2>
+    <p>Rekomendasi awal: biaya hidup 40%, cicilan 20%, tabungan 20%, dana darurat 10%, hiburan 5%, sosial 5%. Tabungan dan cicilan dipisah.</p>
+
+    <div class="pos">
+      <div class="pos-atas"><div><h3>Biaya Hidup</h3><p class="ket">Makan, transport, tempat tinggal, listrik, internet, dan kebutuhan pokok.</p></div><div class="nominal" id="nominal-biaya-hidup">—</div></div>
+      <div class="pos-bawah">
+        <div class="persen-wrap"><label for="persen-biaya-hidup">Persen</label><input id="persen-biaya-hidup" type="number" min="0" max="100" step="any" inputmode="decimal" value="40"><span>%</span></div>
+        <div class="bar bar-hidup"><i id="bar-biaya-hidup"></i></div>
+      </div>
+    </div>
+
+    <div class="pos">
+      <div class="pos-atas"><div><h3>Cicilan</h3><p class="ket">Cicilan dan utang wajib bulanan. Terpisah dari tabungan.</p></div><div class="nominal" id="nominal-cicilan">—</div></div>
+      <div class="pos-bawah">
+        <div class="persen-wrap"><label for="persen-cicilan">Persen</label><input id="persen-cicilan" type="number" min="0" max="100" step="any" inputmode="decimal" value="20"><span>%</span></div>
+        <div class="bar bar-cicilan"><i id="bar-cicilan"></i></div>
+      </div>
+    </div>
+
+    <div class="pos">
+      <div class="pos-atas"><div><h3>Tabungan</h3><p class="ket">Simpanan untuk tujuan masa depan. Terpisah dari cicilan.</p></div><div class="nominal" id="nominal-tabungan">—</div></div>
+      <div class="pos-bawah">
+        <div class="persen-wrap"><label for="persen-tabungan">Persen</label><input id="persen-tabungan" type="number" min="0" max="100" step="any" inputmode="decimal" value="20"><span>%</span></div>
+        <div class="bar bar-tabungan"><i id="bar-tabungan"></i></div>
+      </div>
+    </div>
+
+    <div class="pos">
+      <div class="pos-atas"><div><h3>Dana Darurat</h3><p class="ket">Cadangan untuk kebutuhan mendesak dan keadaan tak terduga.</p></div><div class="nominal" id="nominal-dana-darurat">—</div></div>
+      <div class="pos-bawah">
+        <div class="persen-wrap"><label for="persen-dana-darurat">Persen</label><input id="persen-dana-darurat" type="number" min="0" max="100" step="any" inputmode="decimal" value="10"><span>%</span></div>
+        <div class="bar bar-darurat"><i id="bar-dana-darurat"></i></div>
+      </div>
+    </div>
+
+    <div class="pos">
+      <div class="pos-atas"><div><h3>Hiburan</h3><p class="ket">Makan di luar, hobi, langganan hiburan, dan keinginan lain.</p></div><div class="nominal" id="nominal-hiburan">—</div></div>
+      <div class="pos-bawah">
+        <div class="persen-wrap"><label for="persen-hiburan">Persen</label><input id="persen-hiburan" type="number" min="0" max="100" step="any" inputmode="decimal" value="5"><span>%</span></div>
+        <div class="bar bar-hiburan"><i id="bar-hiburan"></i></div>
+      </div>
+    </div>
+
+    <div class="pos">
+      <div class="pos-atas"><div><h3>Sosial</h3><p class="ket">Sedekah, bantuan keluarga, dan kegiatan sosial.</p></div><div class="nominal" id="nominal-sosial">—</div></div>
+      <div class="pos-bawah">
+        <div class="persen-wrap"><label for="persen-sosial">Persen</label><input id="persen-sosial" type="number" min="0" max="100" step="any" inputmode="decimal" value="5"><span>%</span></div>
+        <div class="bar bar-sosial"><i id="bar-sosial"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <h2>Ringkasan</h2>
+    <div class="ringkasan">
+      <div class="kotak"><span>Total persen</span><strong id="total-persen">—</strong></div>
+      <div class="kotak"><span>Total alokasi</span><strong id="total-alokasi">—</strong></div>
+      <div class="kotak"><span>Sisa belum dialokasikan</span><strong id="sisa">—</strong></div>
+    </div>
+    <div class="status ok" id="status-total">Menghitung…</div>
+    <div class="peringatan" id="peringatan-cicilan"></div>
+    <div class="aksi">
+      <button class="utama" id="salin" type="button">Salin Hasil</button>
+      <button class="netral" id="atur-ulang" type="button">Atur Ulang ke Rekomendasi</button>
+      <a class="tombol wa" id="bagikan-wa" href="#" target="_blank" rel="noopener">Bagikan ke WhatsApp</a>
+      <a class="tombol telegram" id="bagikan-telegram" href="#" target="_blank" rel="noopener">Bagikan ke Telegram</a>
+    </div>
+    <div id="pesan" role="status"></div>
+  </section>
+
+  <aside class="catatan">
+    <strong>Catatan:</strong> Persentase ini rekomendasi awal, bukan aturan wajib. Sesuaikan dengan kondisi Anda. Usahakan cicilan tidak melebihi 30% pendapatan dan tetap sisihkan tabungan sejak awal bulan.
+  </aside>
+  <p class="mesin">Perhitungan dilakukan lokal di perangkat Anda. Data tidak dikirim ke server.</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
